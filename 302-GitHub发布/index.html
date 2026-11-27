@@ -665,6 +665,24 @@ body.room-active .top-container, body.room-active .paper-cover { display: none; 
 }
 #rotate-phone[open] { display: grid; place-content: center; gap: 12px; }
 #rotate-phone h2 { font-size: 24px; }
+#start-sideways {
+    justify-self: center; min-height: 44px; padding: 8px 22px;
+    border: 1px solid #bf9c6a; border-radius: 4px;
+    background: #503a28; color: #fff0d6; font: inherit; cursor: pointer;
+}
+body.sideways-game { height: 100dvh; background: #181410; }
+body.sideways-game::before, body.sideways-game::after { display: none; }
+#sideways-game {
+    position: fixed; inset: 0 auto auto 0; display: block;
+    width: 100vw; height: 100dvh; border: 0;
+}
+@media (orientation: portrait) {
+    #sideways-game {
+        width: 100dvh; height: 100vw;
+        transform-origin: top left;
+        transform: translateX(100vw) rotate(90deg);
+    }
+}
 #rotate-phone small { color: #e1c29b; }
 @media (orientation: landscape) and (max-height: 500px) {
     body { height: 100dvh; }
@@ -1766,16 +1784,31 @@ body.room-active .top-container, body.room-active .paper-cover { display: none; 
 <dialog id="rotate-phone" aria-labelledby="rotate-phone-title">
     <h2 id="rotate-phone-title">放学后的302室</h2>
     <p>请横过手机，进入游戏</p>
-    <small>如果画面没转动，请关闭手机的竖屏锁定。</small>
+    <button id="start-sideways" type="button">横屏开始</button>
+    <small>如果微信保持竖屏，点按钮后把手机顶部转到左边。</small>
 </dialog>
 <script>
 (() => {
+    const url = new URL(location.href);
+    if (url.searchParams.has('game-frame')) return;
+
     const prompt = document.getElementById('rotate-phone');
     const phonePortrait = matchMedia('(orientation: portrait) and (max-width: 600px) and (pointer: coarse)');
     function syncOrientation() {
         if (phonePortrait.matches && !prompt.open) prompt.showModal();
         if (!phonePortrait.matches && prompt.open) prompt.close();
     }
+    document.getElementById('start-sideways').addEventListener('click', () => {
+        url.searchParams.set('game-frame', '1');
+        const frame = document.createElement('iframe');
+        frame.id = 'sideways-game';
+        frame.title = '放学后的302室 · 横屏游戏';
+        frame.src = url.href;
+        phonePortrait.removeEventListener('change', syncOrientation);
+        prompt.close();
+        document.body.className = 'sideways-game';
+        document.body.replaceChildren(frame);
+    });
     prompt.addEventListener('cancel', event => event.preventDefault());
     phonePortrait.addEventListener('change', syncOrientation);
     syncOrientation();
