@@ -482,9 +482,12 @@ body.room-active .top-container, body.room-active .paper-cover { display: none; 
 #keypad-display { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding-top: 5px; }
 #keypad-display span { background: #101a1a; border: 1px solid #6c9290; text-align: center; min-height: 24px; color: #b6ebee; }
 #keypad-display span.accepted { color: #d7fbbf; background: #254b32; }
-#keypad-status { min-height: 1.4em; font-size: 11px; margin: 3px 0; color: #f2dec0; }
+#keypad-status { min-height: 1.4em; font-size: 13px; margin: 5px 0; color: #f2dec0; }
 #keypad-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
-#keypad-buttons button { min-height: clamp(25px, 5.8vh, 37px); }
+#keypad-buttons button { min-height: 38px; touch-action: manipulation; }
+@media (max-height: 370px) and (orientation: landscape) {
+    #keypad-buttons { grid-template-columns: repeat(4, 1fr); }
+}
 .keypad-shake { animation: keypad-shake .08s linear; }
 @keyframes keypad-shake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
 @media (max-height: 480px) and (orientation: landscape) {
@@ -1437,9 +1440,9 @@ body.sideways-game::before, body.sideways-game::after, body.sideways-game > :not
         }
     }
     function offerFuse() {
-        showCloseup('柜里的保险丝', items.fuse[1], '蜡纸里包着一枚完好的保险丝。', {
+        showCloseup('柜里的保险丝', items.fuse[1], '口香糖割开了。柜里有一枚备用保险丝，和闸箱里烧黑的那枚一样。', {
             label: '取出保险丝', run: () => {
-                collect('fuse', '收好了备用保险丝。', 'fuse');
+                collect('fuse', '把保险丝拿在手里，装进柜顶左侧的小木闸箱。', 'fuse');
             }
         }, '', 'object');
     }
@@ -1486,7 +1489,7 @@ body.sideways-game::before, body.sideways-game::after, body.sideways-game > :not
             else if (!has('fuse')) showScene(spot, has('cutter')
                 ? '柜锁没扣上。干口香糖把两扇门粘住了，美工刀的刀尖刚好能伸进缝里。'
                 : '锁扣是松的，柜门却扯不动。干口香糖粘在窄缝里，得用薄刀片挑开。');
-            else showScene(spot, sequences.locker[Math.min(count - 1, 2)]);
+            else showScene(spot, !state.power ? '备用保险丝已经收好了。柜顶左侧的小木闸箱里还有一枚烧黑的，换掉它就能来电。' : sequences.locker[Math.min(count - 1, 2)]);
             break;
         case 'drawer':
             if (!has('cutter')) offerItem('cutter', '抽屉只开了一指宽。里头那把美工刀，刀尖还粘着干掉的口香糖。', 'drawer');
@@ -1593,6 +1596,9 @@ body.sideways-game::before, body.sideways-game::after, body.sideways-game > :not
         if (key === '删除') digits = digits.slice(0, -1);
         else if (key !== '确认') {
             if (digits.length < code.length) digits += key;
+            byId('keypad-status').textContent = digits.length === code.length ? '四位已输入，点「确认」。' : '请输入四位工号。';
+        } else if (digits.length !== code.length) {
+            byId('keypad-status').textContent = '工号不对：请输入完整的四位数字。';
         } else if (digits !== code) {
             byId('keypad-status').textContent = '工号不对。再想想。';
             keypad.classList.remove('keypad-shake');
@@ -1600,7 +1606,7 @@ body.sideways-game::before, body.sideways-game::after, body.sideways-game > :not
             keypad.classList.add('keypad-shake');
             playSound('lock');
         } else if (!state.codeKnown) {
-            byId('keypad-status').textContent = '输入的顺序还没确认。';
+            byId('keypad-status').textContent = '数字正确，倒影还没确认。关掉键盘，点讲台日志右页的水痕，再点倒影里的钟面。';
             pitched(63, 0, .2, .1);
         } else {
             acceptingCode = true;
